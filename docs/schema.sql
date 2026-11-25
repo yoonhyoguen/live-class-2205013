@@ -49,6 +49,7 @@ CREATE TABLE IF NOT EXISTS poll (
     session_id BIGINT       NOT NULL REFERENCES class_session (id),
     title      VARCHAR(100) NOT NULL,
     status     VARCHAR(10)  NOT NULL DEFAULT 'DRAFT' CHECK (status IN ('DRAFT', 'OPEN', 'CLOSED')),
+    revision   INT          NOT NULL DEFAULT 0,
     opened_at  TIMESTAMPTZ,
     closed_at  TIMESTAMPTZ
 );

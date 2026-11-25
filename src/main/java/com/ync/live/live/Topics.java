@@ -11,6 +11,10 @@ public final class Topics {
         return "/topic/sessions/" + code + "/questions";
     }
 
+    public static String polls(String code) {
+        return "/topic/sessions/" + code + "/polls";
+    }
+
     public static String status(String code) {
         return "/topic/sessions/" + code + "/status";
     }

@@ -3,6 +3,7 @@ package com.ync.live.session;
 import com.ync.live.common.ApiException;
 import com.ync.live.common.BannedWordFilter;
 import com.ync.live.live.ParticipantsChanged;
+import com.ync.live.poll.PollReader;
 import com.ync.live.question.QuestionRepository;
 import lombok.RequiredArgsConstructor;
 import org.springframework.context.ApplicationEventPublisher;
@@ -23,6 +24,7 @@ public class SessionService {
     private final ClassSessionRepository sessions;
     private final ParticipantRepository participants;
     private final QuestionRepository questions;
+    private final PollReader polls;
     private final BannedWordFilter bannedWords;
     private final ApplicationEventPublisher publisher;
 
@@ -69,14 +71,16 @@ public class SessionService {
         participants.findByIdAndSessionId(participantId, s.getId())
                 .orElseThrow(SessionService::notParticipant);
         return new StateResponse(s.getTitle(), s.getStatus(), participants.countBySessionId(s.getId()),
-                questions.findVisible(s.getId()), questions.findVotedIds(s.getId(), participantId));
+                questions.findVisible(s.getId()), questions.findVotedIds(s.getId(), participantId),
+                polls.visibleOf(s.getId()), polls.answeredIds(s.getId(), participantId));
     }
 
     @Transactional(readOnly = true)
     public StateResponse instructorState(Long sessionId, Long instructorId) {
         ClassSession s = getOwned(sessionId, instructorId);
         return new StateResponse(s.getTitle(), s.getStatus(), participants.countBySessionId(s.getId()),
-                questions.findAllOf(s.getId()), List.of());
+                questions.findAllOf(s.getId()), List.of(),
+                polls.allOf(s.getId()), List.of());
     }
 
     public static ApiException notParticipant() {

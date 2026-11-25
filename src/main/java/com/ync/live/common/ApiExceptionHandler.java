@@ -33,6 +33,9 @@ public class ApiExceptionHandler {
 
     @ExceptionHandler(DataIntegrityViolationException.class)
     public ResponseEntity<ErrorResponse> handle(DataIntegrityViolationException e) {
+        if (String.valueOf(e.getMessage()).contains("one_open_poll")) {
+            return body(HttpStatus.CONFLICT, "POLL_ALREADY_OPEN", "이미 진행 중인 투표가 있습니다");
+        }
         return body(HttpStatus.CONFLICT, "CONFLICT", "이미 처리되었거나 규칙에 맞지 않는 요청입니다");
     }
 
