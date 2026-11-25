@@ -1,0 +1,8 @@
+.join-code { font-size: 3.5rem; font-weight: 800; letter-spacing: .3rem; }
+.question { display: flex; align-items: center; padding: .9rem 1rem; border-bottom: 1px solid #e3e6f0; }
+.question .votes { min-width: 4rem; font-size: 1.2rem; font-weight: 700; }
+.question .body { flex: 1; min-width: 0; padding: 0 .75rem; overflow-wrap: anywhere; }
+.question.answered { background: #f1fbf6; }
+.question.answered .text { color: #858796; }
+.question.hidden-question { opacity: .45; }
+.board .question .text { font-size: 1.25rem; color: #3a3b45; }

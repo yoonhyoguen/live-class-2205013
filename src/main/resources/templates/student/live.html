@@ -1,0 +1,119 @@
+<!DOCTYPE html>
+<html lang="ko" xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>YNC Live Class</title>
+    <link th:href="@{/css/sb-admin-2.min.css}" rel="stylesheet">
+    <link th:href="@{/css/live.css}" rel="stylesheet">
+</head>
+<body class="bg-light" th:data-code="${code}">
+<nav class="navbar navbar-dark bg-primary mb-3">
+    <span class="navbar-brand text-truncate" id="title" style="max-width: 60%">수업</span>
+    <span class="text-white small">참여 <b id="participants">0</b>명 · <span id="connection">연결 중</span></span>
+</nav>
+<div class="container" style="max-width: 40rem">
+    <div class="card shadow mb-3">
+        <div class="card-body">
+            <form id="questionForm">
+                <textarea id="content" class="form-control mb-2" rows="2" maxlength="200" required
+                          placeholder="질문을 입력하세요 (200자 이내)"></textarea>
+                <div class="small text-gray-600 mb-2">연락처 같은 개인정보는 쓰지 마세요. 질문은 30초에 1개입니다.</div>
+                <button class="btn btn-primary btn-block">질문 올리기</button>
+            </form>
+            <div id="error" class="alert alert-danger mt-2 mb-0 d-none"></div>
+        </div>
+    </div>
+    <div class="card shadow mb-4" id="questions"></div>
+</div>
+<script src="https://cdn.jsdelivr.net/npm/@stomp/stompjs@7.0.0/bundles/stomp.umd.min.js"></script>
+<script th:src="@{/js/live.js}"></script>
+<script>
+    const code = document.body.dataset.code;
+    const storageKey = `participant:${code}`;
+    const pid = localStorage.getItem(storageKey);
+    const headers = {'X-Participant-Id': pid, 'Content-Type': 'application/json'};
+    const voted = new Set();
+    const errorBox = document.getElementById('error');
+
+    function showError(message) {
+        errorBox.textContent = message || '';
+        errorBox.classList.toggle('d-none', !message);
+    }
+
+    async function upvote(q) {
+        showError();
+        voted.add(q.id);
+        board.draw();
+        try {
+            const question = await api(`/api/questions/${q.id}/upvote`, {method: 'POST', headers});
+            board.onQuestion({question});
+        } catch (e) {
+            if (e.code !== 'ALREADY_VOTED') voted.delete(q.id);
+            showError(e.message);
+            board.draw();
+        }
+    }
+
+    const board = new LiveBoard({
+        code,
+        showHidden: false,
+        async fetchState() {
+            try {
+                const state = await api(`/api/sessions/${code}/state`, {headers});
+                state.votedIds.forEach(id => voted.add(id));
+                return state;
+            } catch (e) {
+                if (e.code === 'NOT_PARTICIPANT' || e.status === 400 || e.status === 404) {
+                    localStorage.removeItem(storageKey);
+                    location.replace('/join');
+                }
+                throw e;
+            }
+        },
+        onStatus: on => document.getElementById('connection').textContent = on ? '연결됨' : '재연결 중',
+        render(list, live) {
+            document.getElementById('title').textContent = live.state.title;
+            document.getElementById('participants').textContent = live.participants;
+            const box = document.getElementById('questions');
+            box.replaceChildren(...list.map(q => {
+                const row = el('div', 'question');
+                if (q.status === 'ANSWERED') row.classList.add('answered');
+                const button = el('button', `votes btn btn-sm ${voted.has(q.id) ? 'btn-primary' : 'btn-outline-primary'}`,
+                    `▲ ${q.upvotes}`);
+                button.disabled = voted.has(q.id);
+                button.onclick = () => upvote(q);
+                const body = el('div', 'body');
+                body.append(el('div', 'text', q.content),
+                    el('div', 'small text-gray-600', q.nickname + (q.status === 'ANSWERED' ? ' · 답변 완료' : '')));
+                row.append(button, body);
+                return row;
+            }));
+            if (!list.length) box.append(el('div', 'p-4 text-center text-gray-600', '첫 질문을 올려 보세요.'));
+        },
+    });
+
+    document.getElementById('questionForm').onsubmit = async e => {
+        e.preventDefault();
+        showError();
+        const input = document.getElementById('content');
+        const button = e.target.querySelector('button');
+        button.disabled = true;
+        try {
+            const question = await api(`/api/sessions/${code}/questions`, {
+                method: 'POST', headers, body: JSON.stringify({content: input.value}),
+            });
+            input.value = '';
+            board.onQuestion({question});
+        } catch (err) {
+            showError(err.message);
+        } finally {
+            button.disabled = false;
+        }
+    };
+
+    if (pid) board.start();
+    else location.replace('/join');
+</script>
+</body>
+</html>

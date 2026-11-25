@@ -1,0 +1,90 @@
+<!DOCTYPE html>
+<html lang="ko" xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="csrf" th:content="${_csrf.token}" th:data-header="${_csrf.headerName}">
+    <title th:text="${classSession.title} + ' - LIVE'">LIVE</title>
+    <link th:href="@{/css/sb-admin-2.min.css}" rel="stylesheet">
+    <link th:href="@{/css/live.css}" rel="stylesheet">
+</head>
+<body class="bg-light board" th:data-id="${classSession.id}" th:data-code="${classSession.joinCode}">
+<nav class="navbar navbar-dark bg-primary mb-4">
+    <span class="navbar-brand" th:text="${classSession.title}"></span>
+    <span class="text-white">참여 <b id="participants">0</b>명 · <span id="connection">연결 중</span>
+        <a class="btn btn-sm btn-light ml-3" th:href="@{/instructor}">목록</a></span>
+</nav>
+<div class="container-fluid">
+    <div class="row">
+        <div class="col-lg-4 mb-4">
+            <div class="card shadow text-center">
+                <div class="card-body">
+                    <div class="text-gray-600">참여코드</div>
+                    <div class="join-code text-primary" th:text="${classSession.joinCode}"></div>
+                    <div class="h5 text-gray-800" th:text="${joinUrl}"></div>
+                </div>
+            </div>
+        </div>
+        <div class="col-lg-8">
+            <div id="error" class="alert alert-danger d-none"></div>
+            <div class="card shadow">
+                <div class="card-header font-weight-bold text-primary">질문 보드 · 공감순</div>
+                <div id="questions"></div>
+            </div>
+        </div>
+    </div>
+</div>
+<script src="https://cdn.jsdelivr.net/npm/@stomp/stompjs@7.0.0/bundles/stomp.umd.min.js"></script>
+<script th:src="@{/js/live.js}"></script>
+<script>
+    const {id, code} = document.body.dataset;
+    const csrf = document.querySelector('meta[name=csrf]');
+    const errorBox = document.getElementById('error');
+
+    async function act(q, action) {
+        errorBox.classList.add('d-none');
+        try {
+            const question = await api(`/instructor/api/questions/${q.id}/${action}`, {
+                method: 'POST', headers: {[csrf.dataset.header]: csrf.content},
+            });
+            board.onQuestion({question});
+        } catch (e) {
+            errorBox.textContent = e.message;
+            errorBox.classList.remove('d-none');
+        }
+    }
+
+    function actionButton(label, style, q, action) {
+        const button = el('button', `btn btn-sm ${style} ml-1`, label);
+        button.onclick = () => act(q, action);
+        return button;
+    }
+
+    const board = new LiveBoard({
+        code,
+        showHidden: true,
+        fetchState: () => api(`/instructor/api/sessions/${id}/state`),
+        onStatus: on => document.getElementById('connection').textContent = on ? '연결됨' : '재연결 중',
+        render(list, live) {
+            document.getElementById('participants').textContent = live.participants;
+            const box = document.getElementById('questions');
+            box.replaceChildren(...list.map(q => {
+                const row = el('div', 'question');
+                if (q.status === 'ANSWERED') row.classList.add('answered');
+                if (q.status === 'HIDDEN') row.classList.add('hidden-question');
+                const label = {OPEN: '', ANSWERED: ' · 답변 완료', HIDDEN: ' · 숨김'}[q.status];
+                const body = el('div', 'body');
+                body.append(el('div', 'text', q.content), el('div', 'small text-gray-600', q.nickname + label));
+                const buttons = el('div', 'text-nowrap');
+                if (q.status === 'OPEN') buttons.append(actionButton('답변', 'btn-success', q, 'answer'));
+                if (q.status !== 'HIDDEN') buttons.append(actionButton('숨김', 'btn-outline-secondary', q, 'hide'));
+                row.append(el('div', 'votes text-primary', `▲ ${q.upvotes}`), body, buttons);
+                return row;
+            }));
+            if (!list.length) box.append(el('div', 'p-4 text-center text-gray-600', '아직 질문이 없습니다.'));
+        },
+    });
+    board.start();
+</script>
+</body>
+</html>
