@@ -13,6 +13,7 @@
     <span class="text-white small">참여 <b id="participants">0</b>명 · <span id="connection">연결 중</span></span>
 </nav>
 <div class="container" style="max-width: 40rem">
+    <div class="card shadow mb-3 d-none" id="poll"></div>
     <div class="card shadow mb-3">
         <div class="card-body">
             <form id="questionForm">
@@ -34,6 +35,7 @@
     const pid = localStorage.getItem(storageKey);
     const headers = {'X-Participant-Id': pid, 'Content-Type': 'application/json'};
     const voted = new Set();
+    const answered = new Set();
     const errorBox = document.getElementById('error');
 
     function showError(message) {
@@ -55,6 +57,36 @@
         }
     }
 
+    async function answer(poll, option) {
+        showError();
+        try {
+            const result = await api(`/api/polls/${poll.id}/answer`, {
+                method: 'POST', headers, body: JSON.stringify({optionId: option.id}),
+            });
+            answered.add(poll.id);
+            board.receive('polls', result);
+        } catch (e) {
+            if (e.code === 'ALREADY_ANSWERED') answered.add(poll.id);
+            showError(e.message);
+            board.draw();
+        }
+    }
+
+    // 열린 투표, 없으면 마지막으로 마감된 투표의 결과
+    function drawPoll(live) {
+        const list = [...live.polls.values()].sort((a, b) => b.id - a.id);
+        const poll = list.find(p => p.status === 'OPEN') || list.find(p => p.status === 'CLOSED');
+        const card = document.getElementById('poll');
+        card.classList.toggle('d-none', !poll);
+        if (!poll) return;
+        const canAnswer = poll.status === 'OPEN' && !answered.has(poll.id);
+        const state = poll.status === 'CLOSED' ? '마감된 투표' : canAnswer ? '진행 중인 투표' : '응답 완료';
+        const body = el('div', 'card-body');
+        body.append(el('div', 'small text-primary', state), el('h2', 'h5 text-gray-900 mb-3 poll-label', poll.title),
+            pollBars(poll, canAnswer ? option => answer(poll, option) : null));
+        card.replaceChildren(body);
+    }
+
     const board = new LiveBoard({
         code,
         showHidden: false,
@@ -62,6 +94,7 @@
             try {
                 const state = await api(`/api/sessions/${code}/state`, {headers});
                 state.votedIds.forEach(id => voted.add(id));
+                state.answeredPollIds.forEach(id => answered.add(id));
                 return state;
             } catch (e) {
                 if (e.code === 'NOT_PARTICIPANT' || e.status === 400 || e.status === 404) {
@@ -75,6 +108,7 @@
         render(list, live) {
             document.getElementById('title').textContent = live.state.title;
             document.getElementById('participants').textContent = live.participants;
+            drawPoll(live);
             const box = document.getElementById('questions');
             box.replaceChildren(...list.map(q => {
                 const row = el('div', 'question');

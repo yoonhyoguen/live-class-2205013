@@ -24,6 +24,18 @@
                     <div class="h5 text-gray-800" th:text="${joinUrl}"></div>
                 </div>
             </div>
+            <div class="card shadow mt-4">
+                <div class="card-header font-weight-bold text-primary">투표</div>
+                <div class="card-body">
+                    <div id="polls"></div>
+                    <form id="pollForm">
+                        <input name="title" class="form-control mb-2" maxlength="100" placeholder="투표 질문" required>
+                        <textarea name="options" class="form-control mb-2" rows="3" required
+                                  placeholder="선택지 2~5개 (한 줄에 하나)"></textarea>
+                        <button class="btn btn-outline-primary btn-sm btn-block">투표 만들기</button>
+                    </form>
+                </div>
+            </div>
         </div>
         <div class="col-lg-8">
             <div id="error" class="alert alert-danger d-none"></div>
@@ -41,24 +53,57 @@
     const csrf = document.querySelector('meta[name=csrf]');
     const errorBox = document.getElementById('error');
 
-    async function act(q, action) {
+    async function post(path, body) {
         errorBox.classList.add('d-none');
         try {
-            const question = await api(`/instructor/api/questions/${q.id}/${action}`, {
-                method: 'POST', headers: {[csrf.dataset.header]: csrf.content},
+            return await api(`/instructor/api${path}`, {
+                method: 'POST',
+                headers: {[csrf.dataset.header]: csrf.content, 'Content-Type': 'application/json'},
+                body: body && JSON.stringify(body),
             });
-            board.onQuestion({question});
         } catch (e) {
             errorBox.textContent = e.message;
             errorBox.classList.remove('d-none');
+            return null;
         }
     }
 
-    function actionButton(label, style, q, action) {
+    function actionButton(label, style, name, item, action) {
         const button = el('button', `btn btn-sm ${style} ml-1`, label);
-        button.onclick = () => act(q, action);
+        button.onclick = async () => {
+            const result = await post(`/${name}/${item.id}/${action}`);
+            if (result) board.receive(name, result);
+        };
         return button;
     }
+
+    function drawPolls(live) {
+        const order = {OPEN: 0, DRAFT: 1, CLOSED: 2};
+        const list = [...live.polls.values()].sort((a, b) => order[a.status] - order[b.status] || b.id - a.id);
+        document.getElementById('polls').replaceChildren(...list.map(p => {
+            const box = el('div', 'border-bottom mb-3 pb-3');
+            const head = el('div', 'd-flex justify-content-between mb-2');
+            head.append(el('b', 'poll-label', p.title));
+            if (p.status === 'DRAFT') head.append(actionButton('시작', 'btn-success', 'polls', p, 'open'));
+            if (p.status === 'OPEN') head.append(actionButton('투표 마감', 'btn-danger', 'polls', p, 'close'));
+            if (p.status === 'CLOSED') head.append(el('span', 'badge badge-secondary align-self-center', '마감'));
+            box.append(head);
+            if (p.status === 'DRAFT') box.append(el('div', 'small', p.options.map(o => o.label).join(' / ')));
+            else box.append(pollBars(p));
+            return box;
+        }));
+    }
+
+    document.getElementById('pollForm').onsubmit = async e => {
+        e.preventDefault();
+        const form = e.target;
+        const options = form.elements.options.value.split('\n').map(s => s.trim()).filter(Boolean);
+        const poll = await post(`/sessions/${id}/polls`, {title: form.elements.title.value, options});
+        if (poll) {
+            form.reset();
+            board.receive('polls', poll);
+        }
+    };
 
     const board = new LiveBoard({
         code,
@@ -67,6 +112,7 @@
         onStatus: on => document.getElementById('connection').textContent = on ? '연결됨' : '재연결 중',
         render(list, live) {
             document.getElementById('participants').textContent = live.participants;
+            drawPolls(live);
             const box = document.getElementById('questions');
             box.replaceChildren(...list.map(q => {
                 const row = el('div', 'question');
@@ -76,8 +122,8 @@
                 const body = el('div', 'body');
                 body.append(el('div', 'text', q.content), el('div', 'small text-gray-600', q.nickname + label));
                 const buttons = el('div', 'text-nowrap');
-                if (q.status === 'OPEN') buttons.append(actionButton('답변', 'btn-success', q, 'answer'));
-                if (q.status !== 'HIDDEN') buttons.append(actionButton('숨김', 'btn-outline-secondary', q, 'hide'));
+                if (q.status === 'OPEN') buttons.append(actionButton('답변', 'btn-success', 'questions', q, 'answer'));
+                if (q.status !== 'HIDDEN') buttons.append(actionButton('숨김', 'btn-outline-secondary', 'questions', q, 'hide'));
                 row.append(el('div', 'votes text-primary', `▲ ${q.upvotes}`), body, buttons);
                 return row;
             }));

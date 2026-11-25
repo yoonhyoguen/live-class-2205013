@@ -6,3 +6,4 @@
 .question.answered .text { color: #858796; }
 .question.hidden-question { opacity: .45; }
 .board .question .text { font-size: 1.25rem; color: #3a3b45; }
+.poll-label { overflow-wrap: anywhere; }
