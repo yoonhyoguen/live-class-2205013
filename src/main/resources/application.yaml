@@ -27,6 +27,9 @@ server:
 app:
   # 비워 두면 PC의 IP를 찾아서 표시
   public-url: ""
+  # 종료된 수업 보관 기간
+  retention-days: 30
+  retention-cron: "0 0 4 * * *"
   banned-words:
     - 바보
     - 멍청이

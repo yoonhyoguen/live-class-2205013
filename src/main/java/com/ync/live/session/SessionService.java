@@ -3,6 +3,8 @@ package com.ync.live.session;
 import com.ync.live.common.ApiException;
 import com.ync.live.common.BannedWordFilter;
 import com.ync.live.live.ParticipantsChanged;
+import com.ync.live.live.PollChanged;
+import com.ync.live.live.SessionClosed;
 import com.ync.live.poll.PollReader;
 import com.ync.live.question.QuestionRepository;
 import lombok.RequiredArgsConstructor;
@@ -39,11 +41,22 @@ public class SessionService {
 
     @Transactional
     public JoinResponse join(String code, String nickname) {
-        ClassSession s = requireOpen(sessions.findByCodeForJoin(code));
+        ClassSession s = requireOpen(sessions.findByCodeExclusive(code));
         bannedWords.check(nickname);
         Participant p = participants.saveAndFlush(Participant.join(s.getId(), nickname));
         publisher.publishEvent(new ParticipantsChanged(code, participants.countBySessionId(s.getId())));
         return new JoinResponse(p.getId(), code);
+    }
+
+    // P4. 진행 중인 쓰기가 끝난 뒤 종료하고, 열린 투표도 함께 마감
+    @Transactional
+    public void close(Long sessionId, Long instructorId) {
+        String code = codeOwnedBy(sessionId, instructorId);
+        ClassSession s = requireOpen(sessions.findByCodeExclusive(code));
+        polls.closeOpenPoll(s.getId())
+                .ifPresent(poll -> publisher.publishEvent(new PollChanged(code, "CLOSED", poll)));
+        s.close();
+        publisher.publishEvent(new SessionClosed(code));
     }
 
     // B1. 트랜잭션이 끝날 때까지 세션 행을 공유 잠금
@@ -55,6 +68,12 @@ public class SessionService {
     @Transactional(readOnly = true)
     public List<ClassSession> listOf(Long instructorId) {
         return sessions.findByInstructorIdOrderByIdDesc(instructorId);
+    }
+
+    // 잠금 전에 엔티티를 읽으면 옛 상태가 남을 수 있어 코드만 조회
+    @Transactional(readOnly = true)
+    public String codeOwnedBy(Long sessionId, Long instructorId) {
+        return sessions.findCodeOwnedBy(sessionId, instructorId).orElseThrow(SessionService::notFound);
     }
 
     @Transactional(readOnly = true)

@@ -6,6 +6,7 @@ import org.springframework.stereotype.Component;
 
 import java.util.List;
 import java.util.Map;
+import java.util.Optional;
 import java.util.UUID;
 import java.util.stream.Collectors;
 
@@ -31,6 +32,14 @@ public class PollReader {
 
     public PollDto toDto(Poll poll) {
         return toDtos(List.of(poll)).get(0);
+    }
+
+    public Optional<PollDto> closeOpenPoll(Long sessionId) {
+        return polls.findBySessionIdAndStatus(sessionId, PollStatus.OPEN).map(poll -> {
+            poll.close();
+            polls.flush();
+            return toDto(poll);
+        });
     }
 
     private List<PollDto> toDtos(List<Poll> list) {

@@ -13,8 +13,9 @@
     <span class="text-white small">참여 <b id="participants">0</b>명 · <span id="connection">연결 중</span></span>
 </nav>
 <div class="container" style="max-width: 40rem">
+    <div class="alert alert-secondary text-center d-none" id="closed">수업이 종료되었습니다.</div>
     <div class="card shadow mb-3 d-none" id="poll"></div>
-    <div class="card shadow mb-3">
+    <div class="card shadow mb-3" id="questionCard">
         <div class="card-body">
             <form id="questionForm">
                 <textarea id="content" class="form-control mb-2" rows="2" maxlength="200" required
@@ -79,7 +80,7 @@
         const card = document.getElementById('poll');
         card.classList.toggle('d-none', !poll);
         if (!poll) return;
-        const canAnswer = poll.status === 'OPEN' && !answered.has(poll.id);
+        const canAnswer = !live.closed && poll.status === 'OPEN' && !answered.has(poll.id);
         const state = poll.status === 'CLOSED' ? '마감된 투표' : canAnswer ? '진행 중인 투표' : '응답 완료';
         const body = el('div', 'card-body');
         body.append(el('div', 'small text-primary', state), el('h2', 'h5 text-gray-900 mb-3 poll-label', poll.title),
@@ -109,13 +110,15 @@
             document.getElementById('title').textContent = live.state.title;
             document.getElementById('participants').textContent = live.participants;
             drawPoll(live);
+            document.getElementById('closed').classList.toggle('d-none', !live.closed);
+            document.getElementById('questionCard').classList.toggle('d-none', live.closed);
             const box = document.getElementById('questions');
             box.replaceChildren(...list.map(q => {
                 const row = el('div', 'question');
                 if (q.status === 'ANSWERED') row.classList.add('answered');
                 const button = el('button', `votes btn btn-sm ${voted.has(q.id) ? 'btn-primary' : 'btn-outline-primary'}`,
                     `▲ ${q.upvotes}`);
-                button.disabled = voted.has(q.id);
+                button.disabled = live.closed || voted.has(q.id);
                 button.onclick = () => upvote(q);
                 const body = el('div', 'body');
                 body.append(el('div', 'text', q.content),

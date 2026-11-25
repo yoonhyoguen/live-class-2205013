@@ -12,7 +12,10 @@
 <nav class="navbar navbar-dark bg-primary mb-4">
     <span class="navbar-brand" th:text="${classSession.title}"></span>
     <span class="text-white">참여 <b id="participants">0</b>명 · <span id="connection">연결 중</span>
-        <a class="btn btn-sm btn-light ml-3" th:href="@{/instructor}">목록</a></span>
+        <button id="closeSession" class="btn btn-sm btn-danger ml-3">수업 종료</button>
+        <a id="reportLink" class="btn btn-sm btn-warning ml-3 d-none"
+           th:href="@{/instructor/sessions/{id}/report(id=${classSession.id})}">리포트</a>
+        <a class="btn btn-sm btn-light ml-1" th:href="@{/instructor}">목록</a></span>
 </nav>
 <div class="container-fluid">
     <div class="row">
@@ -105,6 +108,11 @@
         }
     };
 
+    document.getElementById('closeSession').onclick = async () => {
+        if (!confirm('수업을 종료할까요? 종료하면 다시 열 수 없습니다.')) return;
+        if (await post(`/sessions/${id}/close`)) location.href = `/instructor/sessions/${id}/report`;
+    };
+
     const board = new LiveBoard({
         code,
         showHidden: true,
@@ -113,6 +121,9 @@
         render(list, live) {
             document.getElementById('participants').textContent = live.participants;
             drawPolls(live);
+            document.body.classList.toggle('session-closed', live.closed);
+            document.getElementById('closeSession').classList.toggle('d-none', live.closed);
+            document.getElementById('reportLink').classList.toggle('d-none', !live.closed);
             const box = document.getElementById('questions');
             box.replaceChildren(...list.map(q => {
                 const row = el('div', 'question');

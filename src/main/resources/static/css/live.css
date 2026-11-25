@@ -7,3 +7,4 @@
 .question.hidden-question { opacity: .45; }
 .board .question .text { font-size: 1.25rem; color: #3a3b45; }
 .poll-label { overflow-wrap: anywhere; }
+.session-closed #pollForm, .session-closed #polls button, .session-closed #questions button { display: none; }

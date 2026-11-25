@@ -10,6 +10,7 @@ class LiveBoard {
         this.polls = new Map();
         this.participants = 0;
         this.state = null;
+        this.closed = false;
         this.loadNo = 0;
         this.appliedNo = 0;
         this.buffers = new Set();
@@ -52,6 +53,7 @@ class LiveBoard {
             this.appliedNo = no;
             this.state = state;
             this.participants = Math.max(this.participants, state.participants);
+            this.closed = this.closed || state.status === 'CLOSED';
             this.questions = new Map(state.questions.map(q => [q.id, q]));
             this.polls = new Map(state.polls.map(p => [p.id, p]));
             buffer.forEach(([name, item]) => this.upsert(name, item));
@@ -80,6 +82,10 @@ class LiveBoard {
     onStatusEvent(event) {
         if (event.type === 'PARTICIPANTS') {
             this.participants = Math.max(this.participants, event.participants);
+            this.draw();
+        }
+        if (event.type === 'SESSION_CLOSED') {
+            this.closed = true;
             this.draw();
         }
     }

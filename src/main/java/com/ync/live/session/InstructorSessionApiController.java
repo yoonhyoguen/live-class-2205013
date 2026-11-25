@@ -16,4 +16,10 @@ public class InstructorSessionApiController {
     public StateResponse state(@AuthenticationPrincipal LoginUser user, @PathVariable Long id) {
         return sessionService.instructorState(id, user.getId());
     }
+
+    @PostMapping("/{id}/close")
+    public StateResponse close(@AuthenticationPrincipal LoginUser user, @PathVariable Long id) {
+        sessionService.close(id, user.getId());
+        return sessionService.instructorState(id, user.getId());
+    }
 }

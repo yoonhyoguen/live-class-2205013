@@ -19,6 +19,8 @@ public interface PollRepository extends JpaRepository<Poll, Long> {
     @Query("select s.joinCode from Poll p, ClassSession s where s.id = p.sessionId and p.id = :id")
     Optional<String> findSessionCode(@Param("id") Long id);
 
+    Optional<Poll> findBySessionIdAndStatus(Long sessionId, PollStatus status);
+
     List<Poll> findBySessionIdOrderById(Long sessionId);
 
     List<Poll> findBySessionIdAndStatusNotOrderById(Long sessionId, PollStatus status);

@@ -27,8 +27,7 @@ public class PollService {
 
     @Transactional
     public PollDto create(Long sessionId, Long instructorId, PollRequest request) {
-        ClassSession owned = sessionService.getOwned(sessionId, instructorId);
-        sessionService.getOpenForWrite(owned.getJoinCode());
+        sessionService.getOpenForWrite(sessionService.codeOwnedBy(sessionId, instructorId));
 
         List<String> labels = request.options();
         if (new HashSet<>(labels).size() != labels.size()) {

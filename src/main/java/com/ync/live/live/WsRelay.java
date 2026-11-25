@@ -24,6 +24,11 @@ public class WsRelay {
     }
 
     @TransactionalEventListener(phase = TransactionPhase.AFTER_COMMIT)
+    public void on(SessionClosed e) {
+        ws.convertAndSend(Topics.status(e.code()), e);
+    }
+
+    @TransactionalEventListener(phase = TransactionPhase.AFTER_COMMIT)
     public void on(ParticipantsChanged e) {
         ws.convertAndSend(Topics.status(e.code()), e);
     }

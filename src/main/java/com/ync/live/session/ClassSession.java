@@ -35,4 +35,9 @@ public class ClassSession {
         s.startedAt = Instant.now();
         return s;
     }
+
+    public void close() {
+        status = SessionStatus.CLOSED;
+        endedAt = Instant.now();
+    }
 }
