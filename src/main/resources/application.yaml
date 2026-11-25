@@ -1,0 +1,32 @@
+spring:
+  application:
+    name: live-class
+  config:
+    import: "optional:file:./application-secret.yaml"
+  datasource:
+    url: ${LIVE_CLASS_DB_URL:jdbc:postgresql://localhost:5433/liveclass}
+    username: ${LIVE_CLASS_DB_USER:liveclass}
+    password: ${LIVE_CLASS_DB_PASSWORD:liveclass-local}
+  jpa:
+    open-in-view: false
+    hibernate:
+      ddl-auto: validate
+  sql:
+    init:
+      mode: always
+      encoding: UTF-8
+      schema-locations: "file:./docs/schema.sql"
+
+server:
+  port: 8090
+  servlet:
+    session:
+      cookie:
+        name: LIVE_CLASS_SESSION
+
+app:
+  # 비워 두면 PC의 IP를 찾아서 표시
+  public-url: ""
+  banned-words:
+    - 바보
+    - 멍청이

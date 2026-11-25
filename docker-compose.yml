@@ -1,0 +1,16 @@
+name: live-class-2205013
+services:
+  db:
+    image: postgres:16
+    container_name: live-class-db
+    environment:
+      POSTGRES_DB: liveclass
+      POSTGRES_USER: liveclass
+      POSTGRES_PASSWORD: liveclass-local
+    ports:
+      - "127.0.0.1:5433:5432"
+    volumes:
+      - live-class-data:/var/lib/postgresql/data
+
+volumes:
+  live-class-data:
