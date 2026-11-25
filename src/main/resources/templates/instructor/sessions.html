@@ -1,0 +1,42 @@
+<!DOCTYPE html>
+<html lang="ko" xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>내 수업 - YNC Live Class</title>
+    <link th:href="@{/css/sb-admin-2.min.css}" rel="stylesheet">
+</head>
+<body class="bg-light">
+<nav class="navbar navbar-light bg-white shadow mb-4">
+    <span class="navbar-brand font-weight-bold text-primary">YNC Live Class</span>
+    <form th:action="@{/logout}" method="post">
+        <button class="btn btn-sm btn-outline-secondary">로그아웃</button>
+    </form>
+</nav>
+<div class="container">
+    <div th:if="${error}" class="alert alert-danger" th:text="${error}"></div>
+    <div class="card shadow mb-4">
+        <div class="card-body">
+            <form th:action="@{/instructor/sessions}" method="post" class="form-row">
+                <div class="col"><input name="title" class="form-control" maxlength="100"
+                                        placeholder="수업 제목" required></div>
+                <div class="col-auto"><button class="btn btn-primary">수업 열기</button></div>
+            </form>
+        </div>
+    </div>
+    <div class="card shadow">
+        <table class="table mb-0">
+            <thead><tr><th>수업</th><th>참여코드</th><th>상태</th></tr></thead>
+            <tbody>
+            <tr th:each="s : ${sessions}">
+                <td><a th:href="@{/instructor/sessions/{id}(id=${s.id})}" th:text="${s.title}"></a></td>
+                <td th:text="${s.joinCode}"></td>
+                <td th:text="${s.status.name() == 'OPEN' ? '진행 중' : '종료'}"></td>
+            </tr>
+            <tr th:if="${#lists.isEmpty(sessions)}"><td colspan="3" class="text-center">아직 연 수업이 없습니다.</td></tr>
+            </tbody>
+        </table>
+    </div>
+</div>
+</body>
+</html>

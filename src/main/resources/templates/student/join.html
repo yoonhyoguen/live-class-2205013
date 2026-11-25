@@ -1,0 +1,63 @@
+<!DOCTYPE html>
+<html lang="ko" xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>수업 참여 - YNC Live Class</title>
+    <link th:href="@{/css/sb-admin-2.min.css}" rel="stylesheet">
+</head>
+<body class="bg-gradient-primary">
+<div class="container py-5" style="max-width: 30rem">
+    <div class="card shadow">
+        <div class="card-body p-4">
+            <h1 class="h4 text-center text-gray-900 mb-4">수업 참여</h1>
+            <div id="error" class="alert alert-danger d-none"></div>
+            <form id="joinForm">
+                <div class="form-group">
+                    <label for="code">참여코드</label>
+                    <input id="code" class="form-control form-control-lg" inputmode="numeric" pattern="[0-9]{6}"
+                           maxlength="6" placeholder="숫자 6자리" autocomplete="off" required>
+                </div>
+                <div class="form-group">
+                    <label for="nickname">닉네임</label>
+                    <input id="nickname" class="form-control form-control-lg" maxlength="20" autocomplete="off" required>
+                </div>
+                <button class="btn btn-primary btn-lg btn-block">참여하기</button>
+            </form>
+            <ul class="small text-gray-600 mt-4 mb-0 pl-3">
+                <li>닉네임에 실명이나 학번을 쓰지 마세요.</li>
+                <li>학생끼리는 익명이지만, 중복 투표와 도배를 막기 위해 서버는 같은 참여자인지 구분합니다.</li>
+            </ul>
+        </div>
+    </div>
+</div>
+<script th:src="@{/js/live.js}"></script>
+<script>
+    const errorBox = document.getElementById('error');
+    document.getElementById('joinForm').onsubmit = async e => {
+        e.preventDefault();
+        const code = document.getElementById('code').value;
+        // 이미 참여한 수업이면 그대로 다시 들어간다
+        if (localStorage.getItem(`participant:${code}`)) {
+            location.href = `/live/${code}`;
+            return;
+        }
+        const button = e.target.querySelector('button');
+        button.disabled = true;
+        try {
+            const result = await api(`/api/sessions/${code}/join`, {
+                method: 'POST',
+                headers: {'Content-Type': 'application/json'},
+                body: JSON.stringify({nickname: document.getElementById('nickname').value}),
+            });
+            localStorage.setItem(`participant:${code}`, result.participantId);
+            location.href = `/live/${code}`;
+        } catch (err) {
+            errorBox.textContent = err.message;
+            errorBox.classList.remove('d-none');
+            button.disabled = false;
+        }
+    };
+</script>
+</body>
+</html>
