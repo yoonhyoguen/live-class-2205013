@@ -31,7 +31,9 @@
             <tr th:each="s : ${sessions}">
                 <td><a th:href="@{/instructor/sessions/{id}(id=${s.id})}" th:text="${s.title}"></a></td>
                 <td th:text="${s.joinCode}"></td>
-                <td th:text="${s.status.name() == 'OPEN' ? '진행 중' : '종료'}"></td>
+                <td><span th:if="${s.status.name() == 'OPEN'}">진행 중</span>
+                    <a th:unless="${s.status.name() == 'OPEN'}"
+                       th:href="@{/instructor/sessions/{id}/report(id=${s.id})}">종료 · 리포트</a></td>
             </tr>
             <tr th:if="${#lists.isEmpty(sessions)}"><td colspan="3" class="text-center">아직 연 수업이 없습니다.</td></tr>
             </tbody>

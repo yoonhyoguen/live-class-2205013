@@ -1,0 +1,74 @@
+<!DOCTYPE html>
+<html lang="ko" xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title th:text="${classSession.title} + ' - 리포트'">리포트</title>
+    <link th:href="@{/css/sb-admin-2.min.css}" rel="stylesheet">
+    <link th:href="@{/css/live.css}" rel="stylesheet">
+</head>
+<body class="bg-light">
+<nav class="navbar navbar-dark bg-primary mb-4">
+    <span class="navbar-brand" th:text="${classSession.title} + ' 수업 리포트'"></span>
+    <a class="btn btn-sm btn-light" th:href="@{/instructor}">목록</a>
+</nav>
+<div class="container">
+    <div class="row" th:with="s=${report.summary}">
+        <div class="col-6 col-lg-3 mb-4"><div class="card shadow border-left-primary py-2"><div class="card-body">
+            <div class="small text-primary font-weight-bold">참여자</div>
+            <div class="h4 mb-0" th:text="${s.participants} + '명'"></div></div></div></div>
+        <div class="col-6 col-lg-3 mb-4"><div class="card shadow border-left-info py-2"><div class="card-body">
+            <div class="small text-info font-weight-bold">질문한 비율</div>
+            <div class="h4 mb-0" th:text="${s.askerRate()} + '%'"></div></div></div></div>
+        <div class="col-6 col-lg-3 mb-4"><div class="card shadow border-left-warning py-2"><div class="card-body">
+            <div class="small text-warning font-weight-bold">질문 수</div>
+            <div class="h4 mb-0" th:text="${s.questions} + '개'"></div></div></div></div>
+        <div class="col-6 col-lg-3 mb-4"><div class="card shadow border-left-success py-2"><div class="card-body">
+            <div class="small text-success font-weight-bold">답변률</div>
+            <div class="h4 mb-0" th:text="${s.answerRate()} + '%'"></div></div></div></div>
+    </div>
+    <div class="card shadow mb-4">
+        <div class="card-header font-weight-bold text-primary">시간대별 질문 수 (5분 단위)</div>
+        <div class="card-body"><div style="position: relative; height: 260px"><canvas id="slots"></canvas></div></div>
+    </div>
+    <div class="row">
+        <div class="col-lg-6 mb-4">
+            <div class="card shadow">
+                <div class="card-header font-weight-bold text-primary">공감 TOP 5 질문</div>
+                <div class="question" th:each="q : ${report.topQuestions}">
+                    <div class="votes text-primary" th:text="'▲ ' + ${q.upvotes}"></div>
+                    <div class="body"><span th:text="${q.content}"></span>
+                        <span class="badge badge-success" th:if="${q.status == 'ANSWERED'}">답변 완료</span></div>
+                </div>
+                <div class="p-3" th:if="${#lists.isEmpty(report.topQuestions)}">질문이 없습니다.</div>
+            </div>
+        </div>
+        <div class="col-lg-6 mb-4">
+            <div class="card shadow">
+                <div class="card-header font-weight-bold text-primary">투표 결과</div>
+                <div class="card-body" id="polls"></div>
+            </div>
+        </div>
+    </div>
+</div>
+<script th:src="@{/vendor/chart.js/Chart.min.js}"></script>
+<script th:src="@{/js/live.js}"></script>
+<script th:inline="javascript">
+    const labels = /*[[${report.slotLabels}]]*/ [];
+    const counts = /*[[${report.slotCounts}]]*/ [];
+    const polls = /*[[${report.polls}]]*/ [];
+    new Chart(document.getElementById('slots'), {
+        type: 'bar',
+        data: {labels, datasets: [{label: '질문 수', data: counts, backgroundColor: '#4e73df', maxBarThickness: 48}]},
+        options: {
+            maintainAspectRatio: false,
+            legend: {display: false},
+            scales: {yAxes: [{ticks: {beginAtZero: true, precision: 0}}]},
+        },
+    });
+    const box = document.getElementById('polls');
+    polls.forEach(p => box.append(el('h2', 'h6 poll-label', p.title), pollBars(p)));
+    if (!polls.length) box.append(el('div', '', '진행한 투표가 없습니다.'));
+</script>
+</body>
+</html>
