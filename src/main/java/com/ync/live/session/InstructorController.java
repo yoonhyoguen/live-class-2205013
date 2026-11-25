@@ -1,6 +1,7 @@
 package com.ync.live.session;
 
 import com.ync.live.common.ApiException;
+import com.ync.live.common.Texts;
 import com.ync.live.user.LoginUser;
 import lombok.RequiredArgsConstructor;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
@@ -27,7 +28,7 @@ public class InstructorController {
     @PostMapping("/sessions")
     public String open(@AuthenticationPrincipal LoginUser user, @RequestParam String title,
                        RedirectAttributes redirect) {
-        String trimmed = title.strip();
+        String trimmed = Texts.clean(title);
         if (trimmed.isEmpty() || trimmed.length() > 100) {
             redirect.addFlashAttribute("error", "수업 제목은 1~100자로 입력하세요");
             return "redirect:/instructor";

@@ -1,5 +1,6 @@
 package com.ync.live.question;
 
+import com.ync.live.common.Texts;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.Size;
 
@@ -9,6 +10,6 @@ public record QuestionRequest(
         String content) {
 
     public QuestionRequest {
-        content = content == null ? null : content.strip();
+        content = Texts.clean(content);
     }
 }

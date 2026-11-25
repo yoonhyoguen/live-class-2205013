@@ -1,5 +1,6 @@
 package com.ync.live.session;
 
+import com.ync.live.common.Texts;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.Size;
 
@@ -9,6 +10,6 @@ public record JoinRequest(
         String nickname) {
 
     public JoinRequest {
-        nickname = nickname == null ? null : nickname.strip();
+        nickname = Texts.clean(nickname);
     }
 }
