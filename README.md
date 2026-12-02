@@ -59,8 +59,18 @@
 
 AI가 틀려서 고친 사례는 [docs/prompt-log.md](docs/prompt-log.md).
 
-짝 세션 상호 테스트에서 찾은 버그: (상호 테스트 후 작성)
+짝 세션 상호 테스트: 제출 시점까지 진행하지 못했다. 대신 혼자 한 점검(창 여러 개, tools/load-test.mjs, 휴대폰 크기 화면)에서 찾은 문제를 프롬프트 로그 #2 · #4 · #6 · #7에 적었다.
 
 ## 화면 캡처
 
-강사 · 학생 · 리포트 화면: (제출 전에 추가)
+강사 라이브 화면
+
+![강사 화면](docs/screens/instructor.jpg)
+
+학생 화면 (휴대폰 크기)
+
+<img src="docs/screens/student.jpg" width="320" alt="학생 화면">
+
+수업 리포트
+
+![리포트](docs/screens/report.jpg)
