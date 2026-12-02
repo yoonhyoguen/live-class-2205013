@@ -30,12 +30,16 @@ CREATE TABLE IF NOT EXISTS question (
     session_id     BIGINT       NOT NULL REFERENCES class_session (id),
     participant_id UUID         NOT NULL REFERENCES participant (id),
     content        VARCHAR(200) NOT NULL CHECK (char_length(content) >= 1),
+    answer         VARCHAR(500),
     upvotes        INT          NOT NULL DEFAULT 0,
     status         VARCHAR(10)  NOT NULL DEFAULT 'OPEN' CHECK (status IN ('OPEN', 'ANSWERED', 'HIDDEN')),
     revision       INT          NOT NULL DEFAULT 0,
     created_at     TIMESTAMPTZ  NOT NULL,
     answered_at    TIMESTAMPTZ
 );
+
+-- 답변 글 추가 전에 만든 DB용
+ALTER TABLE question ADD COLUMN IF NOT EXISTS answer VARCHAR(500);
 
 CREATE TABLE IF NOT EXISTS question_vote (
     question_id    BIGINT      NOT NULL REFERENCES question (id),

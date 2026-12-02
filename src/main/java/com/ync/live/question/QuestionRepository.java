@@ -13,7 +13,7 @@ import java.util.UUID;
 public interface QuestionRepository extends JpaRepository<Question, Long> {
 
     String DTO = "select new com.ync.live.question.QuestionDto("
-            + "q.id, q.content, q.upvotes, q.status, p.nickname, q.revision) "
+            + "q.id, q.content, q.answer, q.upvotes, q.status, p.nickname, q.revision) "
             + "from Question q join q.participant p ";
 
     @Query(DTO + "where q.id = :id")
@@ -51,9 +51,9 @@ public interface QuestionRepository extends JpaRepository<Question, Long> {
 
     @Modifying(clearAutomatically = true)
     @Query("update Question q set q.status = com.ync.live.question.QuestionStatus.ANSWERED, "
-            + "q.answeredAt = :now, q.revision = q.revision + 1 "
+            + "q.answer = :answer, q.answeredAt = :now, q.revision = q.revision + 1 "
             + "where q.id = :id and q.status = com.ync.live.question.QuestionStatus.OPEN")
-    int markAnswered(@Param("id") Long id, @Param("now") Instant now);
+    int markAnswered(@Param("id") Long id, @Param("answer") String answer, @Param("now") Instant now);
 
     @Modifying(clearAutomatically = true)
     @Query("update Question q set q.status = com.ync.live.question.QuestionStatus.HIDDEN, "

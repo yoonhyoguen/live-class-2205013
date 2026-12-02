@@ -123,6 +123,7 @@
                 const body = el('div', 'body');
                 body.append(el('div', 'text', q.content),
                     el('div', 'small text-gray-600', q.nickname + (q.status === 'ANSWERED' ? ' · 답변 완료' : '')));
+                if (q.answer) body.append(el('div', 'answer', q.answer));
                 row.append(button, body);
                 return row;
             }));

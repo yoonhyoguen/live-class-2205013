@@ -23,6 +23,7 @@ public class Question {
     private Participant participant;
 
     private String content;
+    private String answer;
     private int upvotes;
 
     @Enumerated(EnumType.STRING)

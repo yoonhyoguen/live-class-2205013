@@ -57,9 +57,9 @@ public class QuestionService {
     }
 
     @Transactional
-    public QuestionDto answer(Long questionId, Long instructorId) {
+    public QuestionDto answer(Long questionId, Long instructorId, String answer) {
         String code = lockOwned(questionId, instructorId);
-        if (questions.markAnswered(questionId, Instant.now()) == 0) {
+        if (questions.markAnswered(questionId, answer, Instant.now()) == 0) {
             throw ApiException.conflict("NOT_OPEN", "이미 처리된 질문입니다");
         }
         QuestionDto dto = questions.findDto(questionId);

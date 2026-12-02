@@ -42,6 +42,16 @@
         </div>
         <div class="col-lg-8">
             <div id="error" class="alert alert-danger d-none"></div>
+            <form id="answerBox" class="card shadow mb-4 d-none">
+                <div class="card-body">
+                    <div class="small text-gray-600">답변할 질문</div>
+                    <div id="answerTarget" class="h5 text-gray-900 mb-2 poll-label"></div>
+                    <textarea name="answer" class="form-control mb-2" rows="3" maxlength="500" required
+                              placeholder="답변 (500자 이내)"></textarea>
+                    <button class="btn btn-success btn-sm">답변 등록</button>
+                    <button type="button" id="answerCancel" class="btn btn-light btn-sm">취소</button>
+                </div>
+            </form>
             <div class="card shadow">
                 <div class="card-header font-weight-bold text-primary">질문 보드 · 공감순</div>
                 <div id="questions"></div>
@@ -79,6 +89,33 @@
         };
         return button;
     }
+
+    // 목록은 방송마다 다시 그려지므로 입력창은 목록 밖에 둔다
+    const answerBox = document.getElementById('answerBox');
+    let answering = null;
+
+    function startAnswer(q) {
+        answering = q.id;
+        document.getElementById('answerTarget').textContent = q.content;
+        answerBox.classList.remove('d-none');
+        answerBox.elements.answer.focus();
+    }
+
+    function stopAnswer() {
+        answering = null;
+        answerBox.reset();
+        answerBox.classList.add('d-none');
+    }
+
+    answerBox.onsubmit = async e => {
+        e.preventDefault();
+        const result = await post(`/questions/${answering}/answer`, {answer: answerBox.elements.answer.value});
+        if (result) {
+            stopAnswer();
+            board.receive('questions', result);
+        }
+    };
+    document.getElementById('answerCancel').onclick = stopAnswer;
 
     function drawPolls(live) {
         const order = {OPEN: 0, DRAFT: 1, CLOSED: 2};
@@ -124,6 +161,7 @@
             document.body.classList.toggle('session-closed', live.closed);
             document.getElementById('closeSession').classList.toggle('d-none', live.closed);
             document.getElementById('reportLink').classList.toggle('d-none', !live.closed);
+            if (answering && (live.closed || list.find(q => q.id === answering)?.status !== 'OPEN')) stopAnswer();
             const box = document.getElementById('questions');
             box.replaceChildren(...list.map(q => {
                 const row = el('div', 'question');
@@ -132,8 +170,13 @@
                 const label = {OPEN: '', ANSWERED: ' · 답변 완료', HIDDEN: ' · 숨김'}[q.status];
                 const body = el('div', 'body');
                 body.append(el('div', 'text', q.content), el('div', 'small text-gray-600', q.nickname + label));
+                if (q.answer) body.append(el('div', 'answer', q.answer));
                 const buttons = el('div', 'text-nowrap');
-                if (q.status === 'OPEN') buttons.append(actionButton('답변', 'btn-success', 'questions', q, 'answer'));
+                if (q.status === 'OPEN') {
+                    const button = el('button', 'btn btn-sm btn-success ml-1', '답변');
+                    button.onclick = () => startAnswer(q);
+                    buttons.append(button);
+                }
                 if (q.status !== 'HIDDEN') buttons.append(actionButton('숨김', 'btn-outline-secondary', 'questions', q, 'hide'));
                 row.append(el('div', 'votes text-primary', `▲ ${q.upvotes}`), body, buttons);
                 return row;
