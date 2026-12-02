@@ -49,7 +49,7 @@
         </div>
     </div>
 </div>
-<script src="https://cdn.jsdelivr.net/npm/@stomp/stompjs@7.0.0/bundles/stomp.umd.min.js"></script>
+<script th:src="@{/vendor/stompjs/stomp.umd.min.js}"></script>
 <script th:src="@{/js/live.js}"></script>
 <script>
     const {id, code} = document.body.dataset;

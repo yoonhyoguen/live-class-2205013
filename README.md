@@ -10,6 +10,8 @@
 4. JDK 17 이상에서 `./gradlew bootRun`
 5. 강사: http://localhost:8090/instructor · 학생: http://localhost:8090/join
 
+외부 CDN 없이 동작한다 (stompjs, Chart.js 모두 프로젝트에 포함). 인터넷이 안 되는 교실 Wi-Fi에서도 시연 가능.
+
 휴대폰은 같은 Wi-Fi에서 강사 화면에 표시된 주소로 접속한다. Windows 방화벽에서 8090 포트를 허용해야 한다.
 표시된 IP가 다르면 `app.public-url`에 `http://IP:8090`을 적는다.
 
