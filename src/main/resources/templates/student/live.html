@@ -10,7 +10,7 @@
 <body class="bg-light" th:data-code="${code}">
 <nav class="navbar navbar-dark bg-primary mb-3">
     <span class="navbar-brand text-truncate" id="title" style="max-width: 60%">수업</span>
-    <span class="text-white small">참여 <b id="participants">0</b>명 · <span id="connection">연결 중</span></span>
+    <span class="text-white small">접속 <b id="online">0</b>명 · 참여 <b id="participants">0</b>명 · <span id="connection">연결 중</span></span>
 </nav>
 <div class="container" style="max-width: 40rem">
     <div class="alert alert-secondary text-center d-none" id="closed">수업이 종료되었습니다.</div>
@@ -90,6 +90,7 @@
 
     const board = new LiveBoard({
         code,
+        participant: pid,
         showHidden: false,
         async fetchState() {
             try {
@@ -109,6 +110,7 @@
         render(list, live) {
             document.getElementById('title').textContent = live.state.title;
             document.getElementById('participants').textContent = live.participants;
+            document.getElementById('online').textContent = live.online;
             drawPoll(live);
             document.getElementById('closed').classList.toggle('d-none', !live.closed);
             document.getElementById('questionCard').classList.toggle('d-none', live.closed);

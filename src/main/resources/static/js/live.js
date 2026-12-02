@@ -1,7 +1,8 @@
 // 학생 · 강사 화면 공통: 구독 -> 스냅샷 -> 이벤트
 class LiveBoard {
-    constructor({code, fetchState, showHidden, render, onStatus}) {
+    constructor({code, participant, fetchState, showHidden, render, onStatus}) {
         this.code = code;
+        this.participant = participant;
         this.fetchState = fetchState;
         this.showHidden = showHidden;
         this.render = render;
@@ -9,6 +10,8 @@ class LiveBoard {
         this.questions = new Map();
         this.polls = new Map();
         this.participants = 0;
+        this.online = 0;
+        this.onlineVersion = -1;
         this.state = null;
         this.closed = false;
         this.loadNo = 0;
@@ -29,7 +32,9 @@ class LiveBoard {
             const base = `/topic/sessions/${this.code}`;
             this.client.subscribe(`${base}/questions`, msg => this.onQuestion(JSON.parse(msg.body)));
             this.client.subscribe(`${base}/polls`, msg => this.onPoll(JSON.parse(msg.body)));
-            this.client.subscribe(`${base}/status`, msg => this.onStatusEvent(JSON.parse(msg.body)));
+            // 학생은 참여자 ID를 같이 보내 접속자 수에 들어간다
+            const headers = this.participant ? {participant: this.participant} : {};
+            this.client.subscribe(`${base}/status`, msg => this.onStatusEvent(JSON.parse(msg.body)), headers);
             this.load();
             // SUBSCRIBE는 응답이 없어서 서버 처리 시점을 알 수 없다. 한 번 더 확인
             setTimeout(() => this.load(), 2000);
@@ -53,6 +58,7 @@ class LiveBoard {
             this.appliedNo = no;
             this.state = state;
             this.participants = Math.max(this.participants, state.participants);
+            this.setOnline(state.online.count, state.online.version);
             this.closed = this.closed || state.status === 'CLOSED';
             this.questions = new Map(state.questions.map(q => [q.id, q]));
             this.polls = new Map(state.polls.map(p => [p.id, p]));
@@ -84,10 +90,20 @@ class LiveBoard {
             this.participants = Math.max(this.participants, event.participants);
             this.draw();
         }
+        if (event.type === 'ONLINE') {
+            this.setOnline(event.online, event.version);
+            this.draw();
+        }
         if (event.type === 'SESSION_CLOSED') {
             this.closed = true;
             this.draw();
         }
+    }
+
+    setOnline(count, version) {
+        if (version < this.onlineVersion) return;
+        this.online = count;
+        this.onlineVersion = version;
     }
 
     // 늦게 도착한 옛 이벤트는 버린다

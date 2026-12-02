@@ -11,7 +11,7 @@
 <body class="bg-light board" th:data-id="${classSession.id}" th:data-code="${classSession.joinCode}">
 <nav class="navbar navbar-dark bg-primary mb-4">
     <span class="navbar-brand" th:text="${classSession.title}"></span>
-    <span class="text-white">참여 <b id="participants">0</b>명 · <span id="connection">연결 중</span>
+    <span class="text-white">접속 <b id="online">0</b>명 · 참여 <b id="participants">0</b>명 · <span id="connection">연결 중</span>
         <button id="closeSession" class="btn btn-sm btn-danger ml-3">수업 종료</button>
         <a id="reportLink" class="btn btn-sm btn-warning ml-3 d-none"
            th:href="@{/instructor/sessions/{id}/report(id=${classSession.id})}">리포트</a>
@@ -157,6 +157,7 @@
         onStatus: on => document.getElementById('connection').textContent = on ? '연결됨' : '재연결 중',
         render(list, live) {
             document.getElementById('participants').textContent = live.participants;
+            document.getElementById('online').textContent = live.online;
             drawPolls(live);
             document.body.classList.toggle('session-closed', live.closed);
             document.getElementById('closeSession').classList.toggle('d-none', live.closed);

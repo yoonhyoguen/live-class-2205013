@@ -19,4 +19,8 @@ public interface ParticipantRepository extends JpaRepository<Participant, UUID> 
     Optional<Participant> findForQuestion(@Param("id") UUID id, @Param("sessionId") Long sessionId);
 
     long countBySessionId(Long sessionId);
+
+    @Query("select count(p) > 0 from Participant p, ClassSession s where p.id = :id and s.id = p.sessionId "
+            + "and s.joinCode = :code and s.status = com.ync.live.session.SessionStatus.OPEN")
+    boolean existsInOpenSession(@Param("id") UUID id, @Param("code") String code);
 }

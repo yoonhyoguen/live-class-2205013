@@ -4,6 +4,7 @@ import com.ync.live.common.ApiException;
 import com.ync.live.common.BannedWordFilter;
 import com.ync.live.live.ParticipantsChanged;
 import com.ync.live.live.PollChanged;
+import com.ync.live.live.Presence;
 import com.ync.live.live.SessionClosed;
 import com.ync.live.poll.PollReader;
 import com.ync.live.question.QuestionRepository;
@@ -29,6 +30,7 @@ public class SessionService {
     private final PollReader polls;
     private final BannedWordFilter bannedWords;
     private final ApplicationEventPublisher publisher;
+    private final Presence presence;
 
     @Transactional
     public ClassSession open(Long instructorId, String title) {
@@ -90,6 +92,7 @@ public class SessionService {
         participants.findByIdAndSessionId(participantId, s.getId())
                 .orElseThrow(SessionService::notParticipant);
         return new StateResponse(s.getTitle(), s.getStatus(), participants.countBySessionId(s.getId()),
+                presence.of(s.getJoinCode()),
                 questions.findVisible(s.getId()), questions.findVotedIds(s.getId(), participantId),
                 polls.visibleOf(s.getId()), polls.answeredIds(s.getId(), participantId));
     }
@@ -98,6 +101,7 @@ public class SessionService {
     public StateResponse instructorState(Long sessionId, Long instructorId) {
         ClassSession s = getOwned(sessionId, instructorId);
         return new StateResponse(s.getTitle(), s.getStatus(), participants.countBySessionId(s.getId()),
+                presence.of(s.getJoinCode()),
                 questions.findAllOf(s.getId()), List.of(),
                 polls.allOf(s.getId()), List.of());
     }
