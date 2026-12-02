@@ -1,6 +1,7 @@
 package com.ync.live.session;
 
 import com.ync.live.common.ApiException;
+import com.ync.live.common.QrCode;
 import com.ync.live.common.Texts;
 import com.ync.live.user.LoginUser;
 import lombok.RequiredArgsConstructor;
@@ -38,12 +39,17 @@ public class InstructorController {
 
     @GetMapping("/sessions/{id}")
     public String board(@AuthenticationPrincipal LoginUser user, @PathVariable Long id, Model model) {
+        ClassSession classSession;
         try {
-            model.addAttribute("classSession", sessionService.getOwned(id, user.getId()));
+            classSession = sessionService.getOwned(id, user.getId());
         } catch (ApiException e) {
             throw new ResponseStatusException(e.getStatus());
         }
-        model.addAttribute("joinUrl", joinUrl.get());
+        model.addAttribute("classSession", classSession);
+        String url = joinUrl.get();
+        model.addAttribute("joinUrl", url);
+        // 찍으면 참여코드가 채워진 참여 화면이 열린다
+        model.addAttribute("qr", QrCode.svg(url + "?code=" + classSession.getJoinCode()));
         return "instructor/board";
     }
 }

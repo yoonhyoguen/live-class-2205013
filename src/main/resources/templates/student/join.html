@@ -35,6 +35,13 @@
 <script th:src="@{/js/live.js}"></script>
 <script>
     const errorBox = document.getElementById('error');
+    // QR로 들어오면 참여코드를 미리 채운다
+    const fromQr = new URLSearchParams(location.search).get('code');
+    if (/^\d{6}$/.test(fromQr || '')) {
+        if (localStorage.getItem(`participant:${fromQr}`)) location.replace(`/live/${fromQr}`);
+        document.getElementById('code').value = fromQr;
+        document.getElementById('nickname').focus();
+    }
     document.getElementById('joinForm').onsubmit = async e => {
         e.preventDefault();
         const code = document.getElementById('code').value;

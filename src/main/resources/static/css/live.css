@@ -1,3 +1,6 @@
+.qr-box { width: 220px; max-width: 100%; margin: .75rem auto .25rem; }
+.qr-box svg { display: block; width: 100%; height: auto; }
+.session-closed .qr-box, .session-closed .qr-box + div { display: none; }
 .join-code { font-size: 3.5rem; font-weight: 800; letter-spacing: .3rem; }
 .question { display: flex; align-items: center; padding: .9rem 1rem; border-bottom: 1px solid #e3e6f0; }
 .question .votes { min-width: 4rem; font-size: 1.2rem; font-weight: 700; }
